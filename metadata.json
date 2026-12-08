@@ -1,0 +1,8 @@
+{
+  "name": "배움터 AI",
+  "description": "학습 고민이 생길 때, 바로 묻고 답을 찾는 학습 상담 전용 AI 챗봇 웹 서비스",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
