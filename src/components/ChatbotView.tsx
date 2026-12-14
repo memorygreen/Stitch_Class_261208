@@ -38,41 +38,52 @@ export function ChatbotView({
       createdAt: new Date().toISOString(),
     };
 
-    const historySnapshot = messages.map((m) => ({
-      role: m.role,
-      text: m.text,
-    }));
-
     await onAddMessages([userMsg]);
     setInputValue('');
     setIsSending(true);
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch('https://jubilant-unearned-stingray.ngrok-free.dev/mentor/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'ngrok-skip-browser-warning': 'true',
         },
         body: JSON.stringify({
-          message: trimmed,
-          history: historySnapshot,
+          session_id: 'student_1',
+          question: trimmed,
         }),
       });
 
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string };
-      if (!res.ok || !data.reply) {
-        throw new Error(data.error || '상담 응답을 불러오지 못했습니다.');
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(
+          errText
+            ? `서버 응답 오류 (${res.status}): ${errText.slice(0, 120)}`
+            : `서버 응답 오류 (HTTP ${res.status})`,
+        );
+      }
+
+      const data = (await res.json()) as { answer?: unknown };
+      if (typeof data?.answer !== 'string' || !data.answer.trim()) {
+        throw new Error('서버 응답 형식 오류: answer 필드가 비어 있거나 올바르지 않습니다.');
       }
 
       const assistantMsg: ChatMessage = {
         id: `assistant-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         role: 'assistant',
-        text: data.reply,
+        text: data.answer,
         createdAt: new Date().toISOString(),
       };
       await onAddMessages([assistantMsg]);
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : '네트워크 오류가 발생했습니다.');
+      if (err instanceof TypeError) {
+        setErrorMessage(`통신 에러: 서버에 연결할 수 없습니다 (${err.message}).`);
+      } else {
+        setErrorMessage(
+          err instanceof Error ? `통신 에러: ${err.message}` : '통신 에러: 알 수 없는 오류가 발생했습니다.',
+        );
+      }
     } finally {
       setIsSending(false);
     }
